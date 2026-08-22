@@ -2,9 +2,14 @@ import { config } from './config.js';
 
 /**
  * Supabase wystawia metadane Authorization Servera pod ścieżką zagnieżdżoną w /auth/v1.
- * Pobieramy je RAZ przy starcie i przekazujemy dalej dosłownie — fail fast:
- * jeśli OAuth Server nie jest włączony w dashboardzie, proces nie wstanie
- * i zobaczysz to od razu w logach Coolify, a nie po godzinie klikania w Claude.
+ * Pobieramy je RAZ przy starcie i przekazujemy dalej dosłownie.
+ *
+ * Zwraca `null`, gdy OAuth Server nie jest jeszcze włączony w dashboardzie — to jest
+ * normalny stan na etapie testu transportu, który celowo robimy PRZED autoryzacją.
+ * Ścieżka statycznego Bearera działa wtedy normalnie.
+ *
+ * Natomiast metadane obecne, ale niekompletne (brak DCR, brak PKCE S256) są błędem
+ * twardym: proces nie wstaje, bo to konfiguracja, która wygląda na gotową, a nie jest.
  */
 export async function fetchAuthorizationServerMetadata() {
     const url = new URL('/.well-known/oauth-authorization-server/auth/v1', config.supabaseUrl);
@@ -13,14 +18,16 @@ export async function fetchAuthorizationServerMetadata() {
     try {
         response = await fetch(url);
     } catch (cause) {
-        throw new Error(`Nie udało się pobrać metadanych OAuth z ${url}: ${cause.message}`);
+        console.warn(`[oauth] ${url} nieosiągalne (${cause.message}) — jadę bez OAuth.`);
+        return null;
     }
 
     if (!response.ok) {
-        throw new Error(
-            `${url} zwróciło HTTP ${response.status}. ` +
-                'Sprawdź, czy w Supabase jest włączone Authentication → OAuth Server.'
+        console.warn(
+            `[oauth] ${url} zwróciło HTTP ${response.status} — OAuth Server wygląda na wyłączony ` +
+                'w Supabase (Authentication → OAuth Server). Statyczny Bearer działa mimo to.'
         );
+        return null;
     }
 
     const metadata = await response.json();

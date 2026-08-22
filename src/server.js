@@ -17,11 +17,9 @@ import { verifier } from './verifier.js';
 
 const oauthMetadata = await fetchAuthorizationServerMetadata();
 
-const authMetadataOptions = {
-    oauthMetadata,
-    resourceServerUrl: mcpServerUrl,
-    resourceName: 'Oferty Online (spike)'
-};
+const authMetadataOptions = oauthMetadata
+    ? { oauthMetadata, resourceServerUrl: mcpServerUrl, resourceName: 'Oferty Online (spike)' }
+    : null;
 
 const mcpHandler = createMcpHandler(() => buildMcpServer(), {
     onerror: (error) => console.error('[mcp]', error)
@@ -40,8 +38,10 @@ async function handleMcpFetch(request) {
     const hostRejection = hostHeaderValidationResponse(request, allowedHostnames);
     if (hostRejection) return hostRejection;
 
-    const metadata = oauthMetadataResponse(request, authMetadataOptions);
-    if (metadata) return metadata;
+    if (authMetadataOptions) {
+        const metadata = oauthMetadataResponse(request, authMetadataOptions);
+        if (metadata) return metadata;
+    }
 
     const auth = await gate(request);
     if (auth instanceof Response) return auth;
@@ -79,5 +79,5 @@ server.listen(config.port, '0.0.0.0', () => {
     console.log(`[spike] nasłuchuję na :${config.port}`);
     console.log(`[spike] MCP:     ${mcpServerUrl}`);
     console.log(`[spike] zgoda:   ${new URL('/oauth/consent', config.appOrigin)}`);
-    console.log(`[spike] issuer:  ${oauthMetadata.issuer}`);
+    console.log(`[spike] issuer:  ${oauthMetadata ? oauthMetadata.issuer : 'BRAK — OAuth Server wyłączony w Supabase'}`);
 });
