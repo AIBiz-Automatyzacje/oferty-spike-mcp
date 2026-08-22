@@ -1,0 +1,16 @@
+{
+  "name": "oferty-spike-mcp",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Spike #1 - MCP end-to-end na Supabase OAuth. Kod do wyrzucenia.",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
+    "@supabase/supabase-js": "2.112.3",
+    "zod": "4.1.13"
+  }
+}
